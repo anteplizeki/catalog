@@ -107,9 +107,21 @@
   $("total").textContent = N;
   slider.oninput = function () { show(+slider.value); };
 
+  // İndirme butonu: PDF yoksa gizli; dış link ise (büyük PDF'ler Drive vb.
+  // yerde duruyor) yeni sekmede açılır, çünkü 'download' başka sitede çalışmaz.
   var pdf = $("btn-pdf");
-  pdf.href = encodeURI(C.pdf);
-  pdf.title = "Download PDF (" + C.pdfSize + ")";
+  if (!C.pdf) {
+    pdf.hidden = true;
+  } else if (/^https?:/i.test(C.pdf)) {
+    pdf.href = C.pdf;
+    pdf.removeAttribute("download");
+    pdf.target = "_blank";
+    pdf.rel = "noopener";
+    pdf.title = "Download PDF";
+  } else {
+    pdf.href = encodeURI(C.pdf);
+    pdf.title = "Download PDF (" + C.pdfSize + ")";
+  }
   pdf.setAttribute("aria-label", pdf.title);
 
   document.addEventListener("keydown", function (e) {
