@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
-"""Katalog sitesini üretir: catalogs/<klasör>/*.pdf -> _site/
+"""Katalog sitesini üretir: catalogs/<klasör>/ -> _site/
 
-Neden böyle: Bakımı teknik bilgi gerektirmesin diye kaynakta yalnızca PDF
-tutuyoruz. Sayfa görselleri her yayında GitHub Actions içinde PDF'ten yeniden
-üretiliyor; böylece depoya binlerce görsel commit'lemek ve PDF ile görselin
-birbirinden kopması gibi sorunlar olmuyor.
+Her katalog klasöründe sayfalar iki yoldan gelebilir:
+  1. pages/ klasöründe JPG/PNG görseller (dosya adı sırasıyla: 001.jpg, 002.jpg ...)
+  2. ya da tek bir PDF (sayfalar PDF'ten görsele çevrilir)
+İkisi birden varsa sayfalar görsellerden alınır, PDF yalnızca indirme içindir.
 
-Gerekenler: pdftoppm/pdfinfo (poppler-utils) ve cwebp (webp). cwebp yoksa
-ImageMagick 'convert' ile devam eder.
+Neden iki yol: Büyük kataloglar (yüzlerce MB) GitHub'ın 100 MB dosya sınırına
+takılıyor; bu yüzden sayfa görselleri yönetim panelinde küçültülüp yükleniyor.
+Web boyutları (WebP) her yayında burada yeniden üretiliyor, depoya
+commit'lenmiyor.
+
+Gerekenler: Pillow; PDF'li kataloglar için pdftoppm/pdfinfo (poppler-utils)
+ve cwebp (webp). cwebp yoksa ImageMagick 'convert' ile devam eder.
 
 Kullanım:  python3 scripts/build.py [--out _site]
 """
@@ -20,6 +25,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -72,6 +78,36 @@ def render_pages(pdf, out_dir, page_w):
     return len(pngs)
 
 
+IMG_EXT = {".jpg", ".jpeg", ".png", ".webp"}
+
+
+def natural_key(p):
+    # "2.jpg" "10.jpg"den önce gelsin; sayfa sırası dosya adındaki sayılardan.
+    return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", p.name)]
+
+
+def render_images(images, out_dir):
+    """Hazır sayfa görsellerini üç boyutta WebP'ye çevirir; ilk sayfanın oranını döner."""
+    from PIL import Image, ImageOps
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    ratio = None
+    for i, src in enumerate(images, 1):
+        with Image.open(src) as im:
+            # Telefon/kamera fotoğraflarında yön bilgisi EXIF'te durur;
+            # uygulanmazsa sayfa yan dönük görünür.
+            im = ImageOps.exif_transpose(im).convert("RGB")
+            if ratio is None:
+                ratio = im.width / im.height
+            for key, width in SIZES.items():
+                w = min(width, im.width)
+                h = round(im.height * w / im.width)
+                im.resize((w, h), Image.LANCZOS).save(
+                    out_dir / f"{i:03d}-{key}.webp", "WEBP", quality=WEBP_Q[key], method=4
+                )
+    return len(images), ratio
+
+
 def load_meta(folder):
     f = folder / "catalog.json"
     meta = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
@@ -79,6 +115,7 @@ def load_meta(folder):
     meta.setdefault("subtitle", "")
     meta.setdefault("order", 999)
     meta.setdefault("listed", True)
+    meta.setdefault("pdfUrl", "")
     return meta
 
 
@@ -92,31 +129,53 @@ def build(out):
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(SITE_SRC / "assets", out / "assets")
+    shutil.copytree(SITE_SRC / "admin", out / "admin")
     viewer_tpl = (SITE_SRC / "viewer.html").read_text(encoding="utf-8")
     index_tpl = (SITE_SRC / "index.html").read_text(encoding="utf-8")
 
     catalogs = []
-    for folder in sorted(p for p in CATALOGS.iterdir() if p.is_dir()):
+    folders = sorted(p for p in CATALOGS.iterdir() if p.is_dir()) if CATALOGS.is_dir() else []
+    for folder in folders:
         pdfs = sorted(folder.glob("*.pdf"))
-        if not pdfs:
+        pages_dir = folder / "pages"
+        images = sorted(
+            (p for p in pages_dir.iterdir() if p.suffix.lower() in IMG_EXT), key=natural_key
+        ) if pages_dir.is_dir() else []
+        if not images and not pdfs:
             continue
-        pdf = pdfs[0]
+        pdf = pdfs[0] if pdfs else None
         meta = load_meta(folder)
         slug = slugify(folder.name)
-        print(f"• {folder.name} -> /{slug}/  ({pdf.name})", flush=True)
         dest = out / slug
-        pages, pw, ph = pdf_info(pdf)
-        count = render_pages(pdf, dest / "pages", pw)
-        shutil.copy2(pdf, dest / pdf.name)
-        size_mb = pdf.stat().st_size / 1_000_000
+        if images:
+            print(f"• {folder.name} -> /{slug}/  ({len(images)} images)", flush=True)
+            count, ratio = render_images(images, dest / "pages")
+        else:
+            print(f"• {folder.name} -> /{slug}/  ({pdf.name})", flush=True)
+            _, pw, ph = pdf_info(pdf)
+            count = render_pages(pdf, dest / "pages", pw)
+            ratio = pw / ph
+
+        # İndirme: depodaki PDF, yoksa catalog.json'daki dış link (büyük PDF'ler
+        # için Drive vb.), o da yoksa indirme butonu gizlenir.
+        pdf_href, pdf_size = "", ""
+        if pdf:
+            shutil.copy2(pdf, dest / pdf.name)
+            size_mb = pdf.stat().st_size / 1_000_000
+            pdf_href = pdf.name
+            pdf_size = f"{size_mb:.0f} MB" if size_mb >= 1 else f"{size_mb * 1000:.0f} KB"
+        elif meta["pdfUrl"]:
+            pdf_href = meta["pdfUrl"]
 
         data = {
             "title": meta["title"],
             "subtitle": meta["subtitle"],
             "pages": count,
-            "ratio": round(pw / ph, 4),
-            "pdf": pdf.name,
-            "pdfSize": f"{size_mb:.0f} MB" if size_mb >= 1 else f"{size_mb * 1000:.0f} KB",
+            "ratio": round(ratio, 4),
+            "pdf": pdf_href,
+            "pdfSize": pdf_size,
+            # Her yayında değişir; yönetim paneli yeni sürümün yayına çıktığını buradan anlıyor.
+            "build": os.environ.get("GITHUB_SHA", "")[:7] or str(int(time.time())),
         }
         (dest / "index.html").write_text(
             fill(viewer_tpl, {

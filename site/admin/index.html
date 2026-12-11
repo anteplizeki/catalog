@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Katalog Yönetimi</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body class="admin">
+<header class="admin-head">
+  <h1>Katalog Yönetimi</h1>
+  <button class="btn ghost" id="logout" hidden>Çıkış</button>
+</header>
+
+<main class="wrap">
+  <!-- Giriş -->
+  <section class="panel" id="login">
+    <h2>Giriş</h2>
+    <p class="hint">GitHub erişim anahtarınızı (token) yapıştırın. Anahtar yalnızca bu tarayıcıda saklanır, başka hiçbir yere gönderilmez (sadece GitHub'a).</p>
+    <label>Erişim anahtarı
+      <input type="password" id="token" autocomplete="off" placeholder="github_pat_...">
+    </label>
+    <label class="check"><input type="checkbox" id="remember" checked> Bu bilgisayarda hatırla</label>
+    <button class="btn solid" id="login-btn">Giriş yap</button>
+    <p class="msg" id="login-msg"></p>
+  </section>
+
+  <!-- Katalog listesi -->
+  <section class="panel" id="list-panel" hidden>
+    <div class="row">
+      <h2>Kataloglar</h2>
+      <button class="btn solid" id="new-btn">+ Yeni katalog</button>
+    </div>
+    <div id="list" class="list"><p class="hint">Yükleniyor…</p></div>
+  </section>
+
+  <!-- Katalog formu -->
+  <section class="panel" id="form-panel" hidden>
+    <div class="row">
+      <h2 id="form-title">Yeni katalog</h2>
+      <button class="btn ghost" id="cancel-btn">Vazgeç</button>
+    </div>
+
+    <label>Katalog adı (müşteri görecek, İngilizce yazın)
+      <input id="f-title" placeholder="ör. Modern Collection" maxlength="80">
+    </label>
+    <label>Alt başlık (isteğe bağlı)
+      <input id="f-subtitle" placeholder="ör. Rug Collection 2027" maxlength="120">
+    </label>
+    <label>Link adı
+      <div class="slug"><span id="slug-prefix"></span><input id="f-slug" maxlength="60"></div>
+      <small class="hint">Müşteriye gidecek linkin sonu. Kayıttan sonra değiştirilemez.</small>
+    </label>
+    <label class="check"><input type="checkbox" id="f-listed" checked> Ana sayfada listelensin</label>
+    <small class="hint">İşareti kaldırırsanız katalog ana sayfada görünmez, yalnızca linki gönderdiğiniz kişi açar.</small>
+
+    <fieldset>
+      <legend>Sayfa görselleri (JPG / PNG)</legend>
+      <p class="hint" id="pages-hint">Görseller dosya adına göre sıralanır (01.jpg, 02.jpg …). Tarayıcıda web boyutuna küçültülüp yüklenir; büyük dosyalar sorun değildir.</p>
+      <input type="file" id="f-images" accept="image/jpeg,image/png,image/webp" multiple>
+      <div class="thumbs" id="f-thumbs"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>PDF indirme (isteğe bağlı)</legend>
+      <label>PDF dosyası (en fazla 50 MB)
+        <input type="file" id="f-pdf" accept="application/pdf">
+      </label>
+      <label>ya da PDF linki (Google Drive, WeTransfer vb. büyük dosyalar için)
+        <input id="f-pdfurl" placeholder="https://…" maxlength="500">
+      </label>
+      <small class="hint">İkisi de boşsa sitede indirme butonu görünmez.</small>
+    </fieldset>
+
+    <button class="btn solid big" id="save-btn">Yayınla</button>
+    <div class="progress" id="progress" hidden><div class="bar-fill" id="progress-fill"></div></div>
+    <p class="msg" id="form-msg"></p>
+  </section>
+</main>
+
+<script src="admin.js"></script>
+</body>
+</html>
