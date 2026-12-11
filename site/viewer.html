@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{TITLE}} · Catalog</title>
+<meta name="robots" content="noindex">
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="{{SUBTITLE}}">
+<meta property="og:image" content="pages/001-m.webp">
+<meta name="theme-color" content="#1c1e1d">
+<link rel="preload" as="image" href="pages/001-m.webp">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="viewer">
+<header class="bar">
+  <a class="btn ghost" href="../" aria-label="All catalogs" title="All catalogs">
+    <svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>
+  </a>
+  <div class="title"><strong>{{TITLE}}</strong><span>{{SUBTITLE}}</span></div>
+  <div class="tools">
+    <button class="btn ghost" id="btn-thumbs" aria-label="All pages" title="All pages">
+      <svg viewBox="0 0 24 24"><path d="M3 5h18v2H3zM3 11h18v2H3zM3 17h18v2H3z"/></svg>
+    </button>
+    <button class="btn ghost" id="btn-zoom" aria-label="Zoom" title="Zoom">
+      <svg viewBox="0 0 24 24"><path d="M10 3a7 7 0 015.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1110 3zm0 2a5 5 0 100 10 5 5 0 000-10zm-1 2h2v2h2v2h-2v2H9v-2H7V9h2z"/></svg>
+    </button>
+    <button class="btn ghost" id="btn-full" aria-label="Full screen" title="Full screen">
+      <svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg>
+    </button>
+    <a class="btn solid" id="btn-pdf" download>
+      <svg viewBox="0 0 24 24"><path d="M11 3h2v9.2l3.3-3.3 1.4 1.4L12 16l-5.7-5.7 1.4-1.4 3.3 3.3zM4 18h16v2H4z"/></svg>
+      <span>PDF</span>
+    </a>
+  </div>
+</header>
+
+<main class="stage" id="stage">
+  <button class="nav prev" id="prev" aria-label="Previous page">
+    <svg viewBox="0 0 24 24"><path d="M15.4 5.4L14 4l-8 8 8 8 1.4-1.4L8.8 12z"/></svg>
+  </button>
+  <div class="book" id="book" aria-live="polite"></div>
+  <button class="nav next" id="next" aria-label="Next page">
+    <svg viewBox="0 0 24 24"><path d="M8.6 5.4L10 4l8 8-8 8-1.4-1.4 6.6-6.6z"/></svg>
+  </button>
+</main>
+
+<footer class="foot">
+  <input type="range" id="slider" min="1" value="1" aria-label="Page">
+  <span class="count"><span id="cur">1</span> / <span id="total"></span></span>
+</footer>
+
+<div class="sheet" id="thumbs" hidden>
+  <div class="sheet-head"><strong>All pages</strong><button class="btn ghost" data-close aria-label="Close">✕</button></div>
+  <div class="thumb-grid" id="thumb-grid"></div>
+</div>
+
+<div class="zoom" id="zoom" hidden>
+  <button class="btn solid zoom-close" data-close aria-label="Close zoom">✕</button>
+  <div class="zoom-scroll" id="zoom-scroll"><img id="zoom-img" alt=""></div>
+</div>
+
+<script>window.CATALOG = {{DATA}};</script>
+<script src="../assets/viewer.js"></script>
+</body>
+</html>
